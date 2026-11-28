@@ -29,15 +29,16 @@ APIFY_URL = f"https://api.apify.com/v2/acts/{APIFY_ACTOR}/run-sync-get-dataset-i
 # Canonical reel: facebook.com/reel/<numeric id>. Subdomains (www., m., web.)
 # match too, because the pattern is unanchored.
 _FB_REEL_RE = re.compile(r"facebook\.com/reel/(\d+)")
-# What the app's Share button hands out: facebook.com/share/r/<code>. The
-# code hides the reel id, so it has to be resolved through its redirect.
-_FB_SHORT_RE = re.compile(r"facebook\.com/share/r/[A-Za-z0-9_-]+")
+# What the app's Share button hands out: /share/r/<code> (Copy link) or
+# /share/v/<code> (the Android share sheet) — both redirect to /reel/<id>.
+# The code hides the reel id, so it has to be resolved through the redirect.
+_FB_SHORT_RE = re.compile(r"facebook\.com/share/[rv]/[A-Za-z0-9_-]+")
 
 
 def normalize_facebook_url(url: str) -> str:
     """Canonicalize any Facebook reel link to https://www.facebook.com/reel/<id>/.
 
-    Share links (/share/r/<code>) are followed once to learn the reel id —
+    Share links (/share/r/ or /share/v/<code>) are followed once to learn the reel id —
     needed both for Apify and for dedupe (one reel = one stable URL).
     Tracking params (?rdid=, ?share_url=) are dropped. Raises ValueError on
     anything that isn't a Facebook reel link.

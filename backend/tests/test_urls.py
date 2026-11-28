@@ -143,11 +143,17 @@ class _FakeRedirect:
         pass
 
 
-def test_facebook_share_link_resolves_through_its_redirect(monkeypatch):
-    """The Share button's /share/r/ code is followed to the real reel id."""
+@pytest.mark.parametrize("share_link", [
+    "https://www.facebook.com/share/r/1BnE1KpT5L/",   # Copy link
+    # the Android share sheet sends /share/v/ — this exact shape was being
+    # rejected, so shares saved nothing while pasted links worked
+    "https://www.facebook.com/share/v/1CLrPPfmXZ/",
+])
+def test_facebook_share_link_resolves_through_its_redirect(monkeypatch, share_link):
+    """A Share-button code is followed to the real reel id."""
     landed = FB + "?rdid=abc&share_url=x"
     monkeypatch.setattr(facebook.requests, "get", lambda *a, **k: _FakeRedirect(landed))
-    assert normalize_facebook_url("https://www.facebook.com/share/r/1BnE1KpT5L/") == FB
+    assert normalize_facebook_url(share_link) == FB
 
 
 def test_facebook_share_link_that_lands_elsewhere_is_rejected(monkeypatch):
