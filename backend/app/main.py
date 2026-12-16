@@ -11,6 +11,7 @@ from pydantic import BaseModel
 
 from app.facebook import fetch_caption as fetch_facebook
 from app.facebook import normalize_facebook_url
+from app.gemini import NoAnswerError
 from app.instagram import fetch_caption as fetch_instagram
 from app.instagram import normalize_instagram_url
 from app.parser import parse_recipe
@@ -469,6 +470,11 @@ def _resolve_source(raw_url: str):
     raise ValueError(f"Not an Instagram, TikTok, YouTube or Facebook link: {raw_url!r}")
 
 
+# For the endpoints that ask Gemini. Sent as a 502, like an unreachable video
+# service: a temporary fault on our side, so the caller should simply retry.
+AI_NO_ANSWER = "Couldn't get an answer from the AI. Please try again in a few minutes."
+
+
 @app.post("/import")
 def import_recipe(body: ImportRequest, user: str = Depends(current_user)) -> dict:
     """Fetch an Instagram/TikTok/YouTube/Facebook post and return it as a structured recipe.
@@ -498,7 +504,10 @@ def import_recipe(body: ImportRequest, user: str = Depends(current_user)) -> dic
         )
 
     tag_names = [t["name"] for t in list_tags(owner=user)]
-    recipe = parse_recipe(meta["caption"], tag_names)
+    try:
+        recipe = parse_recipe(meta["caption"], tag_names)
+    except NoAnswerError:
+        raise HTTPException(status_code=502, detail=AI_NO_ANSWER)
 
     # Merge the two sources: parsed recipe fields + fetch metadata (link/thumb).
     merged = {

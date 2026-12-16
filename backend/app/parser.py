@@ -1,44 +1,18 @@
 """Turn a raw recipe caption into structured data using Google Gemini.
 
-This module isolates all LLM logic. It receives the messy caption text plus the
-user's fixed tag list, and returns clean structured JSON:
+This module owns the caption prompt and its safety net; gemini.py does the
+talking. It receives the messy caption text plus the user's fixed tag list, and
+returns clean structured JSON:
 ingredients (name/quantity/unit), ordered steps, a title, and 1-2 tags that
 are ALWAYS drawn from the allowed list ([] when none fits).
 """
 
-import json
-import os
-from pathlib import Path
+from app.gemini import generate_json
 
-from dotenv import load_dotenv
-from google import genai
-from google.genai import errors, types
-
-load_dotenv(Path(__file__).resolve().parent.parent / ".env")
-
-GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
 MODEL = "gemini-2.5-flash"  # fast, free-tier-friendly model
 # Each model has its OWN free-tier quota (2.5-flash: 20 requests/day), so when
-# the main one is used up, the lighter model can still take the request.
+# the main one is used up or overloaded, the lighter one can still answer.
 FALLBACK_MODEL = "gemini-2.5-flash-lite"
-
-# Module-level singleton, same reasoning as storage.py's Supabase client:
-# building a fresh client per call re-pays the TLS handshake and connection
-# setup on every import, and throws away the connection afterwards.
-_client_instance = None
-
-
-def _client():
-    """Return the shared Gemini client, creating it once on first use."""
-    global _client_instance
-    if _client_instance is None:
-        # JSON mode exists only on v1beta; google-genai 3.x defaults to v1,
-        # which rejects response_mime_type with a 400.
-        _client_instance = genai.Client(
-            api_key=GEMINI_API_KEY,
-            http_options=types.HttpOptions(api_version="v1beta"),
-        )
-    return _client_instance
 
 
 def _build_prompt(caption: str, tags: list[str]) -> str:
@@ -85,32 +59,16 @@ def parse_recipe(caption: str, tags: list[str]) -> dict:
         Dict with keys: title, ingredients, steps, tags. The tags list holds
         at most 2 names, every one guaranteed to be from `tags` ([] = none fit).
     """
-    if not GEMINI_API_KEY:
-        raise RuntimeError("GEMINI_API_KEY is missing. Add it to backend/.env")
-
     if not caption:
         # No caption to parse → follow the no-tags/null fallback rule.
         return {"title": None, "ingredients": None, "steps": None, "tags": []}
 
-    prompt = _build_prompt(caption, tags)
-    config = types.GenerateContentConfig(response_mime_type="application/json")
-    try:
-        response = _client().models.generate_content(
-            model=MODEL, contents=prompt, config=config)
-    except errors.ClientError as e:
-        if e.code != 429:      # only "quota used up" earns a second try
-            raise
-        response = _client().models.generate_content(
-            model=FALLBACK_MODEL, contents=prompt, config=config)
+    data = generate_json(_build_prompt(caption, tags), (MODEL, FALLBACK_MODEL))
 
     # Malformed model output (bad/empty JSON, or JSON that isn't an object)
     # degrades to the same null/"Unknown" fallback as a missing caption —
     # never a 500. Real API errors (network/quota) still raise, so a
     # Background Sync retry can succeed later.
-    try:
-        data = json.loads(response.text or "")
-    except json.JSONDecodeError:
-        data = None
     if not isinstance(data, dict):
         return {"title": None, "ingredients": None, "steps": None, "tags": []}
 
@@ -122,8 +80,9 @@ def parse_recipe(caption: str, tags: list[str]) -> dict:
     return data
 
 
-# Direct test:  py app/parser.py
+# Direct test, from backend/:  py -m app.parser
 if __name__ == "__main__":
+    import json
     import sys
 
     sys.stdout.reconfigure(encoding="utf-8")

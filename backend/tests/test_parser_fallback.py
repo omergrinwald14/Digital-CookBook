@@ -1,48 +1,28 @@
-"""parse_recipe falls back to the lighter model when the main one is out of quota."""
+"""An import survives a busy main model: the lighter one takes the caption."""
 
 import pytest
 from google.genai import errors
 
 from app import parser
 
-
-class _Resp:
-    text = '{"title": "Soup", "ingredients": [], "steps": [], "tags": []}'
+SOUP = '{"title": "Soup", "ingredients": [], "steps": [], "tags": []}'
 
 
-class _FakeModels:
-    def __init__(self, fail_code):
-        self.fail_code = fail_code
-        self.calls = []
-
-    def generate_content(self, *, model, contents, config):
-        self.calls.append(model)
-        if model == parser.MODEL and self.fail_code:
-            raise errors.ClientError(self.fail_code, {"error": {"message": "x"}})
-        return _Resp()
-
-
-def _use_fake(monkeypatch, fail_code):
-    fake = _FakeModels(fail_code)
-    monkeypatch.setattr(parser, "_client", lambda: type("C", (), {"models": fake})())
-    monkeypatch.setattr(parser, "GEMINI_API_KEY", "test")
-    return fake
-
-
-def test_quota_error_retries_on_fallback_model(monkeypatch):
-    fake = _use_fake(monkeypatch, 429)
+@pytest.mark.parametrize("code", [429, 503])      # out of quota, overloaded
+def test_a_busy_main_model_hands_over_to_the_fallback_model(gemini_says, code):
+    fake = gemini_says(SOUP, {parser.MODEL: code})
     assert parser.parse_recipe("soup caption", [])["title"] == "Soup"
     assert fake.calls == [parser.MODEL, parser.FALLBACK_MODEL]
 
 
-def test_other_client_errors_are_not_retried(monkeypatch):
-    fake = _use_fake(monkeypatch, 400)
+def test_other_client_errors_are_not_retried(gemini_says):
+    fake = gemini_says(SOUP, {parser.MODEL: 400})
     with pytest.raises(errors.ClientError):
         parser.parse_recipe("soup caption", [])
     assert fake.calls == [parser.MODEL]
 
 
-def test_no_error_uses_main_model_only(monkeypatch):
-    fake = _use_fake(monkeypatch, None)
+def test_no_error_uses_main_model_only(gemini_says):
+    fake = gemini_says(SOUP)
     parser.parse_recipe("soup caption", [])
     assert fake.calls == [parser.MODEL]

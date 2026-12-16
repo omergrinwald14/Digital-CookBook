@@ -7,7 +7,7 @@ never 500 on malformed output.
 """
 import pytest
 
-from app import parser
+from app import gemini, parser
 
 ALLOWED = ["Pasta", "Soup", "Vegan"]
 
@@ -29,8 +29,8 @@ class _FakeClient:
 def gemini_returns(monkeypatch):
     """Point parse_recipe at a canned model response instead of the network."""
     def _set(text):
-        monkeypatch.setattr(parser, "_client", lambda: _FakeClient(text))
-        monkeypatch.setattr(parser, "GEMINI_API_KEY", "test-key")
+        monkeypatch.setattr(gemini, "_client", lambda: _FakeClient(text))
+        monkeypatch.setattr(gemini, "GEMINI_API_KEY", "test-key")
     return _set
 
 
@@ -69,6 +69,6 @@ def test_unusable_output_degrades_instead_of_raising(gemini_returns, bad):
 def test_an_empty_caption_never_calls_the_model(monkeypatch):
     def explode():
         raise AssertionError("the model must not be called for an empty caption")
-    monkeypatch.setattr(parser, "_client", explode)
-    monkeypatch.setattr(parser, "GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(gemini, "_client", explode)
+    monkeypatch.setattr(gemini, "GEMINI_API_KEY", "test-key")
     assert parser.parse_recipe("", ALLOWED)["tags"] == []

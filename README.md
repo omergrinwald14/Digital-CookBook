@@ -63,6 +63,7 @@ backend/
     tiktok.py     same, for TikTok
     youtube.py    same, for YouTube (official Data API, not Apify)
     facebook.py   same, for Facebook reels (Apify)
+    gemini.py     the one place that talks to Gemini (key, client, backup model)
     parser.py     Gemini prompt + JSON parsing into a recipe
     storage.py    every Supabase read/write lives here
   requirements.txt
