@@ -525,11 +525,11 @@ def import_recipe(body: ImportRequest, user: str = Depends(current_user)) -> dic
 
 
 class RecommendRequest(BaseModel):
-    """Body for POST /recommend — both fields are free text, as typed.
+    """Body for POST /recommend — both fields are free text, at least one filled in.
 
     The length cap is there because all of it goes into the AI's prompt.
     """
-    have: str = Field(max_length=1000)              # what is in the kitchen
+    have: str = Field(default="", max_length=1000)  # what is in the kitchen
     wish: str = Field(default="", max_length=1000)  # what they feel like making
 
 
@@ -541,8 +541,11 @@ def recommend_recipes(body: RecommendRequest,
     Saves nothing, yet it is a POST: every call spends AI quota, and a GET is
     something browsers feel free to repeat or preload.
     """
-    if not body.have.strip():
-        raise HTTPException(status_code=400, detail="Type at least one ingredient.")
+    if not body.have.strip() and not body.wish.strip():
+        raise HTTPException(
+            status_code=400,
+            detail="Type what you have at home, or what you feel like making.",
+        )
     try:
         return recommend(list_recipes(owner=user), body.have, body.wish)
     except NoAnswerError:

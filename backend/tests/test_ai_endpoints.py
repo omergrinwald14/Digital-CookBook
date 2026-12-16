@@ -32,15 +32,18 @@ def test_recommending_searches_the_callers_own_cookbook(opened, gemini_says):
     assert "HAVE: אורז" in fake.prompt and "making): משהו חם" in fake.prompt
 
 
-def test_the_wish_may_be_left_out(opened, gemini_says):
+@pytest.mark.parametrize("body", [{"have": "אורז"}, {"wish": "משהו חם"}, {"have": "", "wish": "מרק"}])
+def test_one_of_the_two_fields_is_enough(opened, gemini_says, body):
     gemini_says(RICE_FITS)
-    assert client.post("/recommend", json={"have": "אורז"}).status_code == 200
+    reply = client.post("/recommend", json=body)
+    assert reply.status_code == 200
+    assert [r["recipe"]["title"] for r in reply.json()["recipes"]] == ["אורז לבן"]
 
 
 @pytest.mark.parametrize("have, status", [("", 400), (" \n", 400), ("א" * 1001, 422)])
-def test_no_ingredients_or_a_wall_of_text_never_reaches_the_ai(opened, gemini_says, have, status):
+def test_an_empty_form_or_a_wall_of_text_never_reaches_the_ai(opened, gemini_says, have, status):
     fake = gemini_says(RICE_FITS)
-    assert client.post("/recommend", json={"have": have}).status_code == status
+    assert client.post("/recommend", json={"have": have, "wish": " "}).status_code == status
     assert fake.calls == []
 
 

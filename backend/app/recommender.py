@@ -48,6 +48,15 @@ MAX_RESULTS = 5
 MAX_IDEAS = 3
 
 
+def _cookbook(recipes: list[dict]) -> str:
+    """The user's recipes as the prompts show them, one numbered line each."""
+    return "\n".join(
+        f'#{r["id"]} {r.get("title") or "Untitled"}: '
+        + " ".join(f'[{n}] {i["name"]}' for n, i in enumerate(r["ingredients"]))
+        for r in recipes
+    )
+
+
 def _build_prompt(recipes: list[dict], have: str, wish: str) -> str:
     """The question for Gemini: judge every saved recipe, then add new ideas.
 
@@ -56,11 +65,6 @@ def _build_prompt(recipes: list[dict], have: str, wish: str) -> str:
     "kind" is never read by the code: having to name the dish first is there to
     make the model think before it judges "fit".
     """
-    cookbook = "\n".join(
-        f'#{r["id"]} {r.get("title") or "Untitled"}: '
-        + " ".join(f'[{n}] {i["name"]}' for n, i in enumerate(r["ingredients"]))
-        for r in recipes
-    )
     return f"""You help a home cook decide what to make from what is already in the kitchen.
 
 HAVE: {have}
@@ -68,7 +72,7 @@ PANTRY (always at home): {", ".join(PANTRY)}
 WISH (what they feel like making): {wish.strip() or "anything"}
 
 COOKBOOK - each recipe is "#id title: [n] ingredient [n] ingredient ...":
-{cookbook}
+{_cookbook(recipes)}
 
 Return ONLY valid JSON:
 {{"recipes": [{{"id": int, "kind": str, "fit": 0|1|2, "items": {{"0": str, "1": str, ...}}}}],
@@ -91,6 +95,29 @@ Return ONLY valid JSON:
 "ideas": {MAX_IDEAS} well-known real dishes that are NOT in the cookbook (nor a variation of one),
 clearly fit the WISH, are built on what the cook HAS, and have no "BIG" gap. "items" uses
 positions in that idea's own "ingredients" (first = 0). Write them in the language of WISH."""
+
+
+def _build_wish_prompt(recipes: list[dict], wish: str) -> str:
+    """The shorter question, for when nobody said what is at home.
+
+    Same "one verdict per recipe" contract as _build_prompt, for the same reason.
+    """
+    return f"""You help a home cook decide what to make.
+
+WISH (what they feel like making): {wish.strip()}
+
+COOKBOOK - each recipe is "#id title: [n] ingredient [n] ingredient ...":
+{_cookbook(recipes)}
+
+Return ONLY valid JSON:
+{{"recipes": [{{"id": int, "kind": str, "fit": 0|1|2}}], "ideas": [str]}}
+
+"recipes" holds exactly one entry for EVERY cookbook recipe ({len(recipes)} entries), in order:
+- "kind": what the dish is, in 2-4 words (e.g. "fish stew, main course").
+- "fit": does the dish suit the WISH? 2 = clearly, 1 = partly, 0 = no.
+
+"ideas": the names of {MAX_IDEAS} well-known real dishes that clearly fit the WISH and are NOT in
+the cookbook (nor a variation of one). Write them in the language of WISH."""
 
 
 def _proven(quote, kitchen: str) -> bool:
@@ -207,6 +234,44 @@ def _well_formed(entries) -> list[dict]:
             if isinstance(e, dict) and isinstance(e.get("items"), dict)]
 
 
+def _ask(prompt: str) -> dict:
+    """Gemini's answer, or NoAnswerError when it cannot be read."""
+    answer = generate_json(prompt, MODELS)
+    if not isinstance(answer, dict) or not isinstance(answer.get("recipes"), list):
+        # An empty list would say "nothing fits", which is a wrong answer
+        # dressed up as a real one. Failing lets the user simply try again.
+        raise NoAnswerError("Gemini returned an unreadable answer")
+    return answer
+
+
+def _recommend_by_wish(recipes: list[dict], wish: str) -> dict:
+    """Same answer as recommend(), judged by the wish alone.
+
+    With an unknown kitchen nothing can be called missing, so "uses" and both
+    "missing" lists stay empty instead of claiming that everything is.
+    """
+    def entry(recipe, fit=2):
+        return {"recipe": recipe, "uses": [], "missing_main": [],
+                "missing_extras": [], "distance": FIT_COST[fit]}
+
+    answer = _ask(_build_wish_prompt(recipes, wish))
+    by_id = {r["id"]: r for r in recipes}
+    found = []
+    for judgement in answer["recipes"]:
+        if isinstance(judgement, dict) and judgement.get("fit") in FIT_COST:
+            recipe = by_id.pop(judgement.get("id"), None)
+            if recipe:
+                found.append(entry(recipe, judgement["fit"]))
+    found.sort(key=lambda m: m["distance"])     # stable: ties keep the cookbook's order
+
+    ideas = answer.get("ideas")
+    titles = [t for t in ideas if isinstance(t, str) and t.strip()] if isinstance(ideas, list) else []
+    return {
+        "recipes": found[:MAX_RESULTS],
+        "ideas": [entry({"title": t, "ingredients": []}) for t in titles[:MAX_IDEAS]],
+    }
+
+
 def recommend(recipes: list[dict], have: str, wish: str) -> dict:
     """What to cook: the user's own closest recipes, then a few new ideas.
 
@@ -215,7 +280,8 @@ def recommend(recipes: list[dict], have: str, wish: str) -> dict:
     Args:
         recipes: all of the user's recipes, as list_recipes returns them.
         have: the ingredients at home, as typed.
-        wish: what they feel like making, as typed (may be empty).
+        wish: what they feel like making, as typed.
+        Either one may be empty, but not both.
 
     Returns:
         {"recipes": [...], "ideas": [...]}, every entry as in rank_recipes. An
@@ -226,11 +292,9 @@ def recommend(recipes: list[dict], have: str, wish: str) -> dict:
         NoAnswerError: Gemini is busy, or its answer was unreadable.
     """
     usable = [r for r in recipes if r.get("ingredients")]
-    answer = generate_json(_build_prompt(usable, have, wish), MODELS)
-    if not isinstance(answer, dict) or not isinstance(answer.get("recipes"), list):
-        # An empty list would say "nothing fits", which is a wrong answer
-        # dressed up as a real one. Failing lets the user simply try again.
-        raise NoAnswerError("Gemini returned an unreadable answer")
+    if not have.strip():
+        return _recommend_by_wish(usable, wish)
+    answer = _ask(_build_prompt(usable, have, wish))
     return {
         "recipes": rank_recipes(usable, _well_formed(answer["recipes"]), have),
         "ideas": _rank_ideas(_well_formed(answer.get("ideas")), have),

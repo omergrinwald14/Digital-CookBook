@@ -14,13 +14,16 @@ document.getElementById("fridge-form").addEventListener("submit", async (e) => {
   status.hidden = false;
   status.textContent = "Checking your cookbook… this takes about 10 seconds.";
   try {
+    const have = document.getElementById("fridge-have").value;
     const found = await apiJson("/recommend", "POST", {
-      have: document.getElementById("fridge-have").value,
+      have,
       wish: document.getElementById("fridge-wish").value,
     });
     status.hidden = true;
     results.append(
-      renderSuggestions("From your cookbook", "✓ you have · 🛒 you need to buy",
+      renderSuggestions("From your cookbook",
+        // Without a kitchen to compare with, there are no ✓ and 🛒 to explain.
+        have.trim() ? "✓ you have · 🛒 you need to buy" : "Tap a recipe to open it.",
         found.recipes.map(renderMatch), "Nothing in your cookbook fits this time."),
       renderSuggestions("New ideas", "Dish names from AI, no recipe attached.",
         found.ideas.map(renderIdea), "No new ideas this time."),
@@ -77,7 +80,8 @@ function renderMatch({ recipe, uses, missing_main, missing_extras }) {
   const title = document.createElement("h4");
   title.dir = "auto";
   title.textContent = recipe.title || "Untitled";
-  text.append(title, renderMatchLine("match-have", uses));
+  text.appendChild(title);
+  if (uses.length) text.appendChild(renderMatchLine("match-have", uses));
   const details = renderDetails(recipe);
   if (missing_main.length || missing_extras.length) {
     text.append(renderMatchLine("match-buy", missing_extras, missing_main),

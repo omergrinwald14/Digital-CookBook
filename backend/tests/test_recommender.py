@@ -163,6 +163,31 @@ def test_an_idea_that_needs_something_big_is_dropped(gemini_says):
     assert [i["recipe"]["title"] for i in out["ideas"]] == ["אורז וגזר"]
 
 
+def test_without_ingredients_the_wish_alone_decides(gemini_says):
+    """An unknown kitchen: nothing may be reported as missing."""
+    gemini_says({"recipes": [{"id": 1, "fit": 1}, {"id": 2, "fit": 0}, {"id": 3, "fit": 2},
+                             {"id": 999, "fit": 2}, {"id": 3, "fit": 2}, "?"],
+                 "ideas": ["מרק בצל", None, ""]})
+    out = recommend([_recipe(n, "עוף", "תרד") for n in (1, 2, 3)], have=" ", wish="מרק")
+    assert _ids(out["recipes"]) == [3, 1]       # clearly suits, then partly; never "no"
+    for match in out["recipes"]:
+        assert match["uses"] == match["missing_main"] == match["missing_extras"] == []
+    assert [i["recipe"]["title"] for i in out["ideas"]] == ["מרק בצל"]
+
+
+def test_a_wish_search_asks_about_every_recipe_and_claims_no_kitchen(gemini_says):
+    fake = gemini_says({"recipes": [], "ideas": []})
+    recommend([_recipe(1, "אורז")], have="", wish="מרק")
+    assert "#1 recipe 1: [0] אורז" in fake.prompt and "making): מרק" in fake.prompt
+    assert "HAVE" not in fake.prompt
+
+
+def test_an_unreadable_answer_to_a_wish_is_an_error_too(gemini_says):
+    gemini_says("{}")
+    with pytest.raises(NoAnswerError):
+        recommend([_recipe(1, "אורז")], have="", wish="מרק")
+
+
 def test_searching_never_spends_the_importers_quota():
     assert not set(MODELS) & {parser.MODEL, parser.FALLBACK_MODEL}
 

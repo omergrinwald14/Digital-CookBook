@@ -133,7 +133,7 @@
         </ol>
         <h3>🥕 Fridge</h3>
         <ol>
-          <li>Open the <strong>Fridge</strong> tab, type what you have at home and what you feel like making, and tap <strong>Find recipes</strong>.</li>
+          <li>Open the <strong>Fridge</strong> tab, type what you have at home, what you feel like making, or both, and tap <strong>Find recipes</strong>.</li>
           <li>Your own recipes come first, the ones that need the least shopping on top. Tap one to open it.</li>
           <li>Tap <strong>Add to shopping list</strong> to mark everything a recipe is missing, ready to send.</li>
           <li>Below them are a few new dish ideas from AI: just names, for inspiration.</li>
@@ -236,12 +236,13 @@
     <div id="view-fridge" hidden>
       <h2>What can I cook?</h2>
       <form id="fridge-form" class="edit-form">
+        <p class="fridge-note">Fill in one of the two, or both.</p>
         <label>What do you have at home?
-          <textarea id="fridge-have" rows="3" dir="auto" maxlength="1000" required
+          <textarea id="fridge-have" rows="3" dir="auto" maxlength="1000"
                     placeholder="e.g. chicken breast, onion, carrots, rice"></textarea>
         </label>
         <p class="fridge-note">No need to list the basics: salt, oil, sugar, flour, lemon and common spices.</p>
-        <label>What do you feel like making? (optional)
+        <label>What do you feel like making?
           <input id="fridge-wish" type="text" dir="auto" maxlength="1000"
                  placeholder="e.g. something warm and filling" />
         </label>
