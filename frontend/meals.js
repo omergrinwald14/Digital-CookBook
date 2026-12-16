@@ -12,26 +12,11 @@ let mealsLoaded = false;
 const expandedMeals = new Set();     // which meal cards are open (survives repaints)
 const MEALS_EVENT = "meals-changed";
 
-// One seam for the meal endpoints: JSON in, JSON out, and the backend's own
-// error message (its "detail") surfaced instead of a bare status code.
-async function mealApi(path, method = "GET", body = null) {
-  const res = await apiFetch(path, {
-    method,
-    headers: body ? { "Content-Type": "application/json" } : {},
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  if (!res.ok) {
-    const detail = (await res.json().catch(() => ({}))).detail;
-    throw new Error(detail || `HTTP ${res.status}`);
-  }
-  return res.json();
-}
-
 async function loadMeals() {
   const list = document.getElementById("meal-list");
   if (!mealsLoaded) list.textContent = "Loading…";
   try {
-    mealsCache = await mealApi("/meals");
+    mealsCache = await apiJson("/meals");
     mealsLoaded = true;
     mealsChanged();
   } catch (err) {
@@ -58,7 +43,7 @@ function renderMeals() {
 }
 
 async function createMeal(name) {
-  const meal = await mealApi("/meals", "POST", { name });
+  const meal = await apiJson("/meals", "POST", { name });
   mealsCache.unshift(meal);            // newest first, same order the server uses
   return meal;
 }
@@ -66,7 +51,7 @@ async function createMeal(name) {
 // Put a recipe into a meal or take it out; the local copy is updated only
 // after the server agrees, so the screen never shows a change that failed.
 async function setMealRecipe(meal, recipe, on) {
-  await mealApi(`/meals/${meal.id}/recipes/${recipe.id}`, on ? "PUT" : "DELETE");
+  await apiJson(`/meals/${meal.id}/recipes/${recipe.id}`, on ? "PUT" : "DELETE");
   meal.recipes = meal.recipes.filter((r) => r.id !== recipe.id);
   if (on) meal.recipes.push(recipe);
 }
@@ -143,7 +128,7 @@ function renderMealCard(meal) {
     const next = (prompt("Meal name:", meal.name) || "").trim();
     if (!next || next === meal.name) return;
     try {
-      await mealApi(`/meals/${meal.id}`, "PATCH", { name: next });
+      await apiJson(`/meals/${meal.id}`, "PATCH", { name: next });
       meal.name = next;
       mealsChanged();
     } catch (err) {
@@ -161,7 +146,7 @@ function renderMealCard(meal) {
     if (!confirm(`Delete the meal "${meal.name}"? Its recipes stay in your cookbook.`)) return;
     del.disabled = true;
     try {
-      await mealApi(`/meals/${meal.id}`, "DELETE");
+      await apiJson(`/meals/${meal.id}`, "DELETE");
       mealsCache = mealsCache.filter((m) => m.id !== meal.id);
       expandedMeals.delete(meal.id);
       mealsChanged();
@@ -402,14 +387,15 @@ document.getElementById("new-meal-form").addEventListener("submit", async (e) =>
   }
 });
 
-// Recipes | Meals tabs. Opening Meals refetches, so edits made to a recipe
-// on the other tab show up here (the last list stays visible meanwhile).
+// The top tabs: a tab with data-view="x" shows the block #view-x. Opening Meals
+// refetches, so edits made to a recipe on the other tab show up here (the last
+// list stays visible meanwhile).
 function showView(view) {
-  document.getElementById("view-recipes").hidden = view !== "recipes";
-  document.getElementById("view-meals").hidden = view !== "meals";
-  document.querySelectorAll("#view-tabs button").forEach((tab) =>
-    tab.classList.toggle("active", tab.dataset.view === view)
-  );
+  document.querySelectorAll("#view-tabs button").forEach((tab) => {
+    const open = tab.dataset.view === view;
+    tab.classList.toggle("active", open);
+    document.getElementById(`view-${tab.dataset.view}`).hidden = !open;
+  });
   if (view === "meals") loadMeals();
 }
 document.querySelectorAll("#view-tabs button").forEach((tab) =>

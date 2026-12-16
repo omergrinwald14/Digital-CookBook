@@ -20,6 +20,21 @@ function apiFetch(path, options = {}) {
   });
 }
 
+// The same call for JSON endpoints: JSON in, JSON out, and the backend's own
+// error message (its "detail") surfaced instead of a bare status code.
+async function apiJson(path, method = "GET", body = null) {
+  const res = await apiFetch(path, {
+    method,
+    headers: body ? { "Content-Type": "application/json" } : {},
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (!res.ok) {
+    const detail = (await res.json().catch(() => ({}))).detail;
+    throw new Error(detail || `HTTP ${res.status}`);
+  }
+  return res.json();
+}
+
 // Cache of tags (id+name), refreshed by loadTags(). Card pickers
 // read this so each card can list every tag without its own fetch.
 let tagsCache = [];

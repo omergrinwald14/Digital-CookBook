@@ -131,6 +131,12 @@
           <li>Or tap <strong>🍽</strong> on any recipe card to drop it into a meal.</li>
           <li>Inside a meal you can cook each recipe and send one shopping list for the whole meal.</li>
         </ol>
+        <h3>🥕 Fridge</h3>
+        <ol>
+          <li>Open the <strong>Fridge</strong> tab, type what you have at home and what you feel like making, and tap <strong>Find recipes</strong>.</li>
+          <li>Your own recipes come first, the ones that need the least shopping on top. Tap one to open it.</li>
+          <li>Below them are a few new ideas. They are written by AI and nobody has tested them.</li>
+        </ol>
         <h3>🏷 Tags &amp; search</h3>
         <ol>
           <li>Tap <strong>+</strong> on a recipe card to tag it (pick an existing tag or make a new one).</li>
@@ -148,11 +154,13 @@
   </div>
 
   <main>
-    <!-- Two top-level views. Meals are a separate axis from tags, so they
-         get their own tab instead of another row of filter chips. -->
+    <!-- The top-level views; a tab's data-view names the block it shows.
+         Meals are a separate axis from tags, so they get their own tab
+         instead of another row of filter chips. -->
     <nav id="view-tabs">
       <button type="button" data-view="recipes" class="active">🍳 Recipes</button>
       <button type="button" data-view="meals">🍽 Meals</button>
+      <button type="button" data-view="fridge">🥕 Fridge</button>
     </nav>
 
     <div id="view-recipes">
@@ -222,6 +230,25 @@
       </form>
       <div id="meal-list"></div>
     </div>
+
+    <!-- What can I cook with what I have? (fridge.js) -->
+    <div id="view-fridge" hidden>
+      <h2>What can I cook?</h2>
+      <form id="fridge-form" class="edit-form">
+        <label>What do you have at home?
+          <textarea id="fridge-have" rows="3" dir="auto" maxlength="1000" required
+                    placeholder="e.g. chicken breast, onion, carrots, rice"></textarea>
+        </label>
+        <p class="fridge-note">No need to list the basics: salt, oil, sugar, flour, lemon and common spices.</p>
+        <label>What do you feel like making? (optional)
+          <input id="fridge-wish" type="text" dir="auto" maxlength="1000"
+                 placeholder="e.g. something warm and filling" />
+        </label>
+        <button type="submit">Find recipes</button>
+      </form>
+      <p id="fridge-status" role="status" hidden></p>
+      <div id="fridge-results"></div>
+    </div>
   </main>
 
   <!-- Meal picker: full-screen checklist of every recipe, for one meal. -->
@@ -271,6 +298,7 @@
   <script src="shopping.js"></script>
   <script src="cook-mode.js"></script>
   <script src="meals.js"></script>
+  <script src="fridge.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

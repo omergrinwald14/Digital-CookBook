@@ -20,6 +20,8 @@ Built as a learning project, in small reviewed steps.
 - **Tags** — create your own tag list; the LLM picks from it and can't invent new ones.
   Filter the recipe list by tag, search by title, ingredient or tag name.
 - **Favorites and "Up next"** — flags for the recipes you cook often or plan to cook.
+- **Cook with what you have** — type what is at home and what you feel like making; your
+  own recipes that need the least shopping come first, then a few new AI ideas.
 - **Edit anything** — title, ingredients, steps and tags are all editable after import.
 - **Share with family** — send a recipe to another user by email; they get it in a
   "Shared with me" inbox and can accept it into their own book or dismiss it.
