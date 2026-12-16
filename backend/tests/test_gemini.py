@@ -10,7 +10,7 @@ import certifi
 import pytest
 from google.genai import errors
 
-from app import gemini, parser
+from app import gemini, parser, recommender
 
 MODELS = ("first", "second")
 SILENT = gemini.httpx.ReadTimeout("no reply in time")
@@ -58,7 +58,7 @@ def test_the_real_sdk_gives_up_on_a_server_that_never_replies(monkeypatch, tmp_p
             gemini.generate_json("prompt", MODELS)
 
 
-@pytest.mark.parametrize("models", [(parser.MODEL, parser.FALLBACK_MODEL)])
+@pytest.mark.parametrize("models", [(parser.MODEL, parser.FALLBACK_MODEL), recommender.MODELS])
 def test_waiting_for_every_model_still_beats_renders_cutoff(models):
     """Render drops a request at ~100s. A third model would need a shorter wait."""
     assert len(models) * gemini._TIMEOUT_MS < 100_000

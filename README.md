@@ -65,6 +65,7 @@ backend/
     facebook.py   same, for Facebook reels (Apify)
     gemini.py     the one place that talks to Gemini (key, client, backup model)
     parser.py     Gemini prompt + JSON parsing into a recipe
+    recommender.py  what to cook with what is at home: Gemini prompt + ranking rules
     storage.py    every Supabase read/write lives here
   requirements.txt
 frontend/
@@ -88,6 +89,7 @@ identity model (see below).
 |---|---|---|
 | `GET` | `/` | health check |
 | `POST` | `/import` | `{ "url": ... }` → fetch, parse and save a recipe |
+| `POST` | `/recommend` | `{ "have": ..., "wish": ... }` → what to cook with what is at home |
 | `GET` | `/recipes` | list recipes (optionally filtered) |
 | `POST` | `/recipes` | create a recipe manually |
 | `PATCH` | `/recipes/{id}` | edit title, ingredients, steps, tags, favorite, up-next |

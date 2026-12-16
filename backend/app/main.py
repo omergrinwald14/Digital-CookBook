@@ -7,7 +7,7 @@ modules; this file just wires them together behind endpoints.
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.facebook import fetch_caption as fetch_facebook
 from app.facebook import normalize_facebook_url
@@ -15,6 +15,7 @@ from app.gemini import NoAnswerError
 from app.instagram import fetch_caption as fetch_instagram
 from app.instagram import normalize_instagram_url
 from app.parser import parse_recipe
+from app.recommender import recommend
 from app.tiktok import fetch_caption as fetch_tiktok
 from app.tiktok import normalize_tiktok_url
 from app.youtube import fetch_caption as fetch_youtube
@@ -521,3 +522,28 @@ def import_recipe(body: ImportRequest, user: str = Depends(current_user)) -> dic
 
     # Persist it and return the stored row (now with a real id + created_at).
     return save_recipe(merged, owner=user)
+
+
+class RecommendRequest(BaseModel):
+    """Body for POST /recommend — both fields are free text, as typed.
+
+    The length cap is there because all of it goes into the AI's prompt.
+    """
+    have: str = Field(max_length=1000)              # what is in the kitchen
+    wish: str = Field(default="", max_length=1000)  # what they feel like making
+
+
+@app.post("/recommend")
+def recommend_recipes(body: RecommendRequest,
+                      user: str = Depends(current_user)) -> dict:
+    """What to cook with what is at home: the caller's own recipes, then new ideas.
+
+    Saves nothing, yet it is a POST: every call spends AI quota, and a GET is
+    something browsers feel free to repeat or preload.
+    """
+    if not body.have.strip():
+        raise HTTPException(status_code=400, detail="Type at least one ingredient.")
+    try:
+        return recommend(list_recipes(owner=user), body.have, body.wish)
+    except NoAnswerError:
+        raise HTTPException(status_code=502, detail=AI_NO_ANSWER)
