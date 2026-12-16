@@ -258,9 +258,9 @@ body.overlay-open { overflow:hidden; }
 #fridge-results h3 { margin:1.2rem 0 .1rem; font-size:1.05rem; }
 .match { background:#fff; border:1px solid #e0d8cf; border-radius:12px; margin:.6rem 0; }
 /* Dashed = not in your cookbook, like the "New tag" chip. */
-.match.idea { border-style:dashed; }
-.match-top { display:flex; gap:.7rem; padding:.7rem; }
-.match:not(.idea) .match-top { cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.match.idea { border-style:dashed; padding:.7rem; }
+.match.idea h4 { margin:0; font-size:1rem; }
+.match-top { display:flex; gap:.7rem; padding:.7rem; cursor:pointer; -webkit-tap-highlight-color:transparent; }
 .match-top img { width:72px; height:72px; object-fit:cover; border-radius:8px; flex-shrink:0; }
 .match-text { flex:1; min-width:0; }
 .match-text h4 { margin:0 0 .25rem; font-size:1rem; }

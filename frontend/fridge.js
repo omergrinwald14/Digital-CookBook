@@ -2,7 +2,7 @@
 //
 // All the judging happens on the server (POST /recommend, recommender.py).
 // This file only sends what was typed and draws the answer: the user's own
-// recipes first, then a few new ideas.
+// recipes first, then a few dish names as new ideas.
 
 document.getElementById("fridge-form").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -21,9 +21,9 @@ document.getElementById("fridge-form").addEventListener("submit", async (e) => {
     status.hidden = true;
     results.append(
       renderSuggestions("From your cookbook", "✓ you have · 🛒 you need to buy",
-        found.recipes, "Nothing in your cookbook fits this time."),
-      renderSuggestions("New ideas", "Written by AI, not tested by anyone.",
-        found.ideas, "No new ideas this time."),
+        found.recipes.map(renderMatch), "Nothing in your cookbook fits this time."),
+      renderSuggestions("New ideas", "Dish names from AI, no recipe attached.",
+        found.ideas.map(renderIdea), "No new ideas this time."),
     );
   } catch (err) {
     status.textContent = `That didn't work. ${err.message}`;
@@ -34,24 +34,33 @@ document.getElementById("fridge-form").addEventListener("submit", async (e) => {
 
 // One titled list of suggestions. An empty one says so: a missing section
 // would leave you wondering whether it failed to load.
-function renderSuggestions(title, note, matches, whenEmpty) {
+function renderSuggestions(title, note, cards, whenEmpty) {
   const section = document.createElement("section");
   const heading = document.createElement("h3");
   heading.textContent = title;
   const line = document.createElement("p");
   line.className = "fridge-note";
-  line.textContent = matches.length ? note : whenEmpty;
-  section.append(heading, line, ...matches.map(renderMatch));
+  line.textContent = cards.length ? note : whenEmpty;
+  section.append(heading, line, ...cards);
   return section;
 }
 
-// One suggestion: its name, what it uses and what is missing. A saved recipe
-// also opens on tap, showing the same block as the recipe cards and meals.
-function renderMatch({ recipe, uses, missing_main, missing_extras }) {
-  // An idea has no id: nobody saved it, so there are no steps to open.
-  const saved = Boolean(recipe.id);
+// A new idea is only the name of a dish: inspiration, not a recipe to follow.
+function renderIdea({ recipe }) {
   const card = document.createElement("article");
-  card.className = saved ? "match" : "match idea";
+  card.className = "match idea";
+  const title = document.createElement("h4");
+  title.dir = "auto";
+  title.textContent = recipe.title;
+  card.appendChild(title);
+  return card;
+}
+
+// One saved recipe: its name, what it uses and what is missing. Opens on tap,
+// showing the same block as the recipe cards and meals.
+function renderMatch({ recipe, uses, missing_main, missing_extras }) {
+  const card = document.createElement("article");
+  card.className = "match";
 
   const top = document.createElement("div");
   top.className = "match-top";
@@ -75,11 +84,9 @@ function renderMatch({ recipe, uses, missing_main, missing_extras }) {
   top.appendChild(text);
   card.appendChild(top);
 
-  if (saved) {
-    const details = renderDetails(recipe);
-    card.appendChild(details);
-    top.addEventListener("click", () => { details.hidden = !details.hidden; });
-  }
+  const details = renderDetails(recipe);
+  card.appendChild(details);
+  top.addEventListener("click", () => { details.hidden = !details.hidden; });
   return card;
 }
 
