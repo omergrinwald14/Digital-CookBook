@@ -78,16 +78,41 @@ function renderMatch({ recipe, uses, missing_main, missing_extras }) {
   title.dir = "auto";
   title.textContent = recipe.title || "Untitled";
   text.append(title, renderMatchLine("match-have", uses));
+  const details = renderDetails(recipe);
   if (missing_main.length || missing_extras.length) {
-    text.appendChild(renderMatchLine("match-buy", missing_extras, missing_main));
+    text.append(renderMatchLine("match-buy", missing_extras, missing_main),
+      renderBuyButton(recipe, [...missing_main, ...missing_extras], details));
   }
   top.appendChild(text);
   card.appendChild(top);
-
-  const details = renderDetails(recipe);
   card.appendChild(details);
   top.addEventListener("click", () => { details.hidden = !details.hidden; });
   return card;
+}
+
+// Marks everything the recipe is missing, then opens it: the marked list and
+// its WhatsApp/Copy bar (shopping.js) are right there to check and send.
+function renderBuyButton(recipe, names, details) {
+  // The server names what is missing ("flour"); the shopping list marks the
+  // recipe's full line ("2 cups flour"), so the amount gets sent too.
+  const lines = recipe.ingredients
+    .filter((ing) => names.includes(ing.name)).map(formatIngredient);
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "match-add";
+  const paint = () => {
+    const marked = missingItems(recipe);
+    button.disabled = lines.every((line) => marked.includes(line));
+    button.textContent = button.disabled ? "✓ On your shopping list" : "Add to shopping list";
+  };
+  button.addEventListener("click", (e) => {
+    e.stopPropagation();               // a tap on the card would fold it again
+    addMissing(recipe, lines);
+    details.hidden = false;
+  });
+  paint();
+  subscribe(button, MISSING_EVENT, paint);
+  return button;
 }
 
 // "✓ rice, onion" or "🛒 chicken, cumin". Bold = a big gap, so "you have no

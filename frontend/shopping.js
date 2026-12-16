@@ -40,6 +40,14 @@ function toggleMissing(recipe, text) {
   writeAllMissing(all);
 }
 
+// Mark several ingredients at once. Adds to the marks already there, so
+// nothing you tapped by hand gets lost.
+function addMissing(recipe, texts) {
+  const all = readAllMissing();
+  all[recipe.id] = [...new Set([...(all[recipe.id] || []), ...texts])];
+  writeAllMissing(all);
+}
+
 function clearMissing(recipes) {
   const all = readAllMissing();
   for (const r of recipes) delete all[r.id];

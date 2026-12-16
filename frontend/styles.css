@@ -270,3 +270,5 @@ body.overlay-open { overflow:hidden; }
    Hebrew and English alike. */
 .match-have::before { content:"✓ "; color:#1faa59; font-weight:700; }
 .match-buy::before { content:"🛒 "; }
+.match-add { margin-top:.35rem; border:1px solid var(--accent); border-radius:999px; padding:.4rem .8rem; background:none; color:var(--accent); cursor:pointer; font:inherit; font-size:.8rem; font-weight:600; }
+.match-add:disabled { border-color:transparent; padding-inline:0; color:#7a6f65; cursor:default; }
