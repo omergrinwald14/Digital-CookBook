@@ -85,6 +85,16 @@ def test_a_recipe_that_needs_two_big_things_is_too_far():
                         [_judged(1, "אורז", "BIG", "BIG")], have="אורז") == []
 
 
+@pytest.mark.parametrize("harsher", [
+    _judged(1, "סלמון", "small", "small", "small", "small", fit=1),
+    _judged(1, "סלמון", "BIG", "small", "small", "small"),
+])
+def test_one_harsher_verdict_does_not_hide_the_best_match(harsher):
+    """Seen live: the same search lost its best recipe once in a while."""
+    recipe = _recipe(1, "סלמון", "ביצים", "שום", "בצל", "רוטב צדפות")
+    assert _ids(rank_recipes([recipe], [harsher], have="סלמון")) == [1]
+
+
 def test_a_recipe_that_uses_nothing_i_typed_is_not_an_answer():
     """Short shopping list or not, it ignores what the user wants to use up."""
     assert rank_recipes([_recipe(1, "תרד", "מלח")],

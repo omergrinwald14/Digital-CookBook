@@ -40,7 +40,10 @@ SMALL_GAP = 1    # an ordinary addition: a vegetable, a herb, a spice, a cheese
 # 0 = "does not fit" is absent on purpose: those are never recommended.
 FIT_COST = {2: 0, 1: BIG_GAP}
 
-MAX_DISTANCE = 7   # further than this is no longer a recommendation
+# Anything short of two big gaps may be recommended. No tighter than that: the
+# model changes its mind about an ingredient now and then, and with a limit of 7
+# one such change was enough to hide the best match.
+MAX_DISTANCE = 2 * BIG_GAP - 1
 MAX_RESULTS = 5
 MAX_IDEAS = 3
 
