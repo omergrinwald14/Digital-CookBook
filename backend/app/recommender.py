@@ -115,6 +115,9 @@ Return ONLY valid JSON:
 "recipes" holds exactly one entry for EVERY cookbook recipe ({len(recipes)} entries), in order:
 - "kind": what the dish is, in 2-4 words (e.g. "fish stew, main course").
 - "fit": does the dish suit the WISH? 2 = clearly, 1 = partly, 0 = no.
+  When the WISH names a kind of dish or an ingredient (soup, pasta, a chocolate dessert), that is
+  what counts: a recipe that is not one gets 0, even if it shares the mood. Meatballs are warm,
+  but they are not "a warm soup".
 
 "ideas": the names of {MAX_IDEAS} well-known real dishes that clearly fit the WISH and are NOT in
 the cookbook (nor a variation of one). Write them in the language of WISH."""
