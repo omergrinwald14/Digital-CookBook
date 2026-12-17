@@ -175,6 +175,19 @@ def test_without_ingredients_the_wish_alone_decides(gemini_says):
     assert [i["recipe"]["title"] for i in out["ideas"]] == ["מרק בצל"]
 
 
+@pytest.mark.parametrize("asks_for, shown", [
+    ("soup", [2]),              # meatballs suit a warm soup "partly", but are not one
+    (None, [2, 1]),             # "something warm": a mood names no kind, both are welcome
+    ("other main course", [2, 1]),      # too vague to rule anything out
+    ("casserole", [2, 1]),      # not on our list, so there is nothing to compare with
+])
+def test_a_wish_for_a_kind_of_dish_brings_only_that_kind(gemini_says, asks_for, shown):
+    gemini_says({"asks_for": asks_for, "ideas": [], "recipes": [
+        {"id": 1, "kind": "meatballs or patties", "fit": 1}, {"id": 2, "kind": "soup", "fit": 2}]})
+    out = recommend([_recipe(1, "בשר"), _recipe(2, "כרישה")], have="", wish="מרק חם")
+    assert [m["recipe"]["id"] for m in out["recipes"]] == shown
+
+
 def test_a_wish_search_asks_about_every_recipe_and_claims_no_kitchen(gemini_says):
     fake = gemini_says({"recipes": [], "ideas": []})
     recommend([_recipe(1, "אורז")], have="", wish="מרק")

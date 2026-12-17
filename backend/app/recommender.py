@@ -47,6 +47,16 @@ MAX_DISTANCE = 2 * BIG_GAP - 1
 MAX_RESULTS = 5
 MAX_IDEAS = 3
 
+# The kinds of dish a wish can name. A closed list, so that the kind of a wish
+# and the kind of a recipe are written the same way and code can compare them.
+KINDS = (
+    "soup", "stew", "salad", "pasta", "rice", "meatballs or patties",
+    "dip or sauce", "pastry or bread", "dessert", "drink",
+)
+# For recipes that are none of these. Too vague to count as a wish: the model
+# once heard "main course" in "something vegan", and that emptied the list.
+OTHER_KINDS = ("other main course", "side dish")
+
 
 def _cookbook(recipes: list[dict]) -> str:
     """The user's recipes as the prompts show them, one numbered line each."""
@@ -110,14 +120,16 @@ COOKBOOK - each recipe is "#id title: [n] ingredient [n] ingredient ...":
 {_cookbook(recipes)}
 
 Return ONLY valid JSON:
-{{"recipes": [{{"id": int, "kind": str, "fit": 0|1|2}}], "ideas": [str]}}
+{{"asks_for": str|null, "recipes": [{{"id": int, "kind": str, "fit": 0|1|2}}], "ideas": [str]}}
+
+KINDS: {", ".join(KINDS + OTHER_KINDS)}
+
+"asks_for": the one of KINDS that the WISH names ("a lentil soup" -> "soup"), or null when it names
+none: only a mood ("something warm"), an occasion, or an ingredient ("something with chicken").
 
 "recipes" holds exactly one entry for EVERY cookbook recipe ({len(recipes)} entries), in order:
-- "kind": what the dish is, in 2-4 words (e.g. "fish stew, main course").
+- "kind": the one of KINDS that describes the dish best, copied exactly.
 - "fit": does the dish suit the WISH? 2 = clearly, 1 = partly, 0 = no.
-  When the WISH names a kind of dish or an ingredient (soup, pasta, a chocolate dessert), that is
-  what counts: a recipe that is not one gets 0, even if it shares the mood. Meatballs are warm,
-  but they are not "a warm soup".
 
 "ideas": the names of {MAX_IDEAS} well-known real dishes that clearly fit the WISH and are NOT in
 the cookbook (nor a variation of one). Write them in the language of WISH."""
@@ -258,13 +270,19 @@ def _recommend_by_wish(recipes: list[dict], wish: str) -> dict:
                 "missing_extras": [], "distance": FIT_COST[fit]}
 
     answer = _ask(_build_wish_prompt(recipes, wish))
+    wanted = answer.get("asks_for")
     by_id = {r["id"]: r for r in recipes}
     found = []
     for judgement in answer["recipes"]:
-        if isinstance(judgement, dict) and judgement.get("fit") in FIT_COST:
-            recipe = by_id.pop(judgement.get("id"), None)
-            if recipe:
-                found.append(entry(recipe, judgement["fit"]))
+        if not isinstance(judgement, dict) or judgement.get("fit") not in FIT_COST:
+            continue
+        # Asked only how well a dish suits "a warm soup", the model kept calling
+        # meatballs partly one. So it names both kinds and they must be the same.
+        if wanted in KINDS and judgement.get("kind") != wanted:
+            continue
+        recipe = by_id.pop(judgement.get("id"), None)
+        if recipe:
+            found.append(entry(recipe, judgement["fit"]))
     found.sort(key=lambda m: m["distance"])     # stable: ties keep the cookbook's order
 
     ideas = answer.get("ideas")
