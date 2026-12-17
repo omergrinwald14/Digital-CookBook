@@ -975,7 +975,7 @@ async function importRecipe(event) {
 
   button.disabled = true;                       // prevent double-submit
   status.hidden = false;
-  status.textContent = "Importing… this can take 10–30s.";
+  status.textContent = "Importing… usually 10–30 seconds, longer when the AI is busy.";
   try {
     const recipe = await apiJson("/import", "POST", { url });
     input.value = "";

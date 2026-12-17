@@ -69,7 +69,7 @@ backend/
     tiktok.py     same, for TikTok
     youtube.py    same, for YouTube (official Data API, not Apify)
     facebook.py   same, for Facebook reels (Apify)
-    gemini.py     the one place that talks to Gemini (key, client, backup model)
+    gemini.py     the one place that talks to Gemini (key, client, backup model, retry)
     parser.py     Gemini prompt + JSON parsing into a recipe
     recommender.py  what to cook with what is at home: Gemini prompt + ranking rules
     nutrition.py  calories and nutrition of a dish: Gemini prompt + the arithmetic

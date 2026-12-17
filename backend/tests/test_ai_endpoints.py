@@ -122,6 +122,12 @@ def test_without_ingredients_there_is_nothing_to_estimate(saved, gemini_says, in
     assert fake.calls == []
 
 
+def test_a_short_overload_goes_unnoticed(saved, gemini_says):
+    gemini_says(RICE_TABLE, {model: [503] for model in gemini.SPARE_MODELS})
+    assert _ask_nutrition().status_code == 200
+    assert saved["nutrition"]["servings"] == 2
+
+
 @pytest.mark.parametrize("answer, failures", [
     (RICE_TABLE, dict.fromkeys(gemini.SPARE_MODELS, 503)),      # nobody answers
     ({"servings": 2, "items": {}}, {}),                         # an answer with a hole in it

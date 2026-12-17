@@ -24,7 +24,7 @@ function renderNutrition(recipe) {
     }
     button.disabled = true;            // every request spends AI quota: no double taps
     panel.hidden = false;
-    panel.textContent = "Estimating… this takes a few seconds, only the first time.";
+    panel.textContent = "Estimating… usually a few seconds, up to a minute when the AI is busy. Only the first time.";
     try {
       recipe.nutrition = await apiJson(`/recipes/${recipe.id}/nutrition`, "POST");
       persistList();

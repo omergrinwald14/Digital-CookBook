@@ -12,7 +12,7 @@ document.getElementById("fridge-form").addEventListener("submit", async (e) => {
   button.disabled = true;              // every search spends AI quota: no double taps
   results.innerHTML = "";              // old answers don't belong to a new question
   status.hidden = false;
-  status.textContent = "Checking your cookbook… this takes about 10 seconds.";
+  status.textContent = "Checking your cookbook… usually about 10 seconds, up to a minute when the AI is busy.";
   try {
     const have = document.getElementById("fridge-have").value;
     const found = await apiJson("/recommend", "POST", {
