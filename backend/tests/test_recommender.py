@@ -5,9 +5,8 @@ and checks what the code makes of it, including when the model is wrong.
 """
 import pytest
 
-from app import parser
 from app.gemini import NoAnswerError
-from app.recommender import MAX_RESULTS, MODELS, rank_recipes, recommend
+from app.recommender import MAX_RESULTS, rank_recipes, recommend
 
 
 def _recipe(recipe_id, *names):
@@ -199,10 +198,6 @@ def test_an_unreadable_answer_to_a_wish_is_an_error_too(gemini_says):
     gemini_says("{}")
     with pytest.raises(NoAnswerError):
         recommend([_recipe(1, "אורז")], have="", wish="מרק")
-
-
-def test_searching_never_spends_the_importers_quota():
-    assert not set(MODELS) & {parser.MODEL, parser.FALLBACK_MODEL}
 
 
 @pytest.mark.parametrize("garbage", ["", "not json", "[1, 2]", "null", "{}"])

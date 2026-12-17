@@ -456,10 +456,16 @@ function renderDetails(recipe, { cookButton = true } = {}) {
   // First thing in the opened card: the one action you opened it for.
   if (cookButton && recipe.steps?.length) details.appendChild(makeCookButton(recipe));
 
+  const ingHead = document.createElement("div");
+  ingHead.className = "ingredients-head";
   const ingTitle = document.createElement("h4");
   ingTitle.textContent = "Ingredients";
-  details.appendChild(ingTitle);
+  ingHead.appendChild(ingTitle);
+  details.appendChild(ingHead);
   if (recipe.ingredients?.length) {
+    const nutrition = renderNutrition(recipe);              // nutrition.js
+    ingHead.appendChild(nutrition.button);
+    details.appendChild(nutrition.panel);
     // Tappable list + its WhatsApp/Copy bar — both live in shopping.js.
     const hint = document.createElement("p");
     hint.className = "ingredient-hint";
@@ -897,7 +903,9 @@ function renderEditForm(recipe) {
         body: JSON.stringify(body),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      Object.assign(recipe, body);              // reflect saved edits locally
+      // Reflect saved edits locally. The estimate was made from the old text,
+      // so the server dropped it too.
+      Object.assign(recipe, body, { nutrition: null });
 
       if (photo.action === "replace") {
         save.textContent = "Shrinking photo…";

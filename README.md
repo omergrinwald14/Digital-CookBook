@@ -24,6 +24,8 @@ Built as a learning project, in small reviewed steps.
   own recipes that need the least shopping come first, then a few new AI ideas.
 - **Shopping cart** — collect the missing ingredients of any recipes in one list, then tick
   them off in the shop, send them to WhatsApp or copy them.
+- **Nutrition estimate** — calories, protein, carbs and fat per serving, worked out by AI
+  the first time you ask and then saved with the recipe.
 - **Edit anything** — title, ingredients, steps and tags are all editable after import.
 - **Share with family** — send a recipe to another user by email; they get it in a
   "Shared with me" inbox and can accept it into their own book or dismiss it.
@@ -70,6 +72,7 @@ backend/
     gemini.py     the one place that talks to Gemini (key, client, backup model)
     parser.py     Gemini prompt + JSON parsing into a recipe
     recommender.py  what to cook with what is at home: Gemini prompt + ranking rules
+    nutrition.py  calories and nutrition of a dish: Gemini prompt + the arithmetic
     storage.py    every Supabase read/write lives here
   requirements.txt
 frontend/
@@ -94,6 +97,7 @@ identity model (see below).
 | `GET` | `/` | health check |
 | `POST` | `/import` | `{ "url": ... }` → fetch, parse and save a recipe |
 | `POST` | `/recommend` | `{ "have": ..., "wish": ... }` → what to cook with what is at home |
+| `POST` | `/recipes/{id}/nutrition` | estimated nutrition of a recipe (worked out once, then saved) |
 | `GET` | `/recipes` | list recipes (optionally filtered) |
 | `POST` | `/recipes` | create a recipe manually |
 | `PATCH` | `/recipes/{id}` | edit title, ingredients, steps, tags, favorite, up-next |

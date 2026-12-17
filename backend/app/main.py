@@ -14,6 +14,7 @@ from app.facebook import normalize_facebook_url
 from app.gemini import NoAnswerError
 from app.instagram import fetch_caption as fetch_instagram
 from app.instagram import normalize_instagram_url
+from app.nutrition import estimate_nutrition
 from app.parser import parse_recipe
 from app.recommender import recommend
 from app.tiktok import fetch_caption as fetch_tiktok
@@ -31,6 +32,7 @@ from app.storage import (
     delete_tag,
     delete_user,
     find_recipe_by_url,
+    get_recipe,
     list_friends,
     list_meals,
     list_recipes,
@@ -41,6 +43,7 @@ from app.storage import (
     remove_meal_recipe,
     rename_meal,
     resolve_share,
+    save_nutrition,
     save_recipe,
     set_recipe_photo,
     share_recipe,
@@ -550,3 +553,26 @@ def recommend_recipes(body: RecommendRequest,
         return recommend(list_recipes(owner=user), body.have, body.wish)
     except NoAnswerError:
         raise HTTPException(status_code=502, detail=AI_NO_ANSWER)
+
+
+@app.post("/recipes/{recipe_id}/nutrition")
+def recipe_nutrition(recipe_id: int, user: str = Depends(current_user)) -> dict:
+    """The estimated nutrition of a recipe, worked out the first time anyone asks.
+
+    Not done on import: most recipes are never asked about, and the AI's free
+    quota is small. From the second time on the saved estimate comes back.
+    """
+    try:
+        recipe = get_recipe(recipe_id, owner=user)
+    except LookupError:
+        raise HTTPException(status_code=404, detail="Recipe not found.")
+    if recipe["nutrition"]:
+        return recipe["nutrition"]
+    if not recipe["ingredients"]:
+        raise HTTPException(status_code=400, detail="This recipe has no ingredients to go by.")
+    try:
+        nutrition = estimate_nutrition(recipe)
+    except NoAnswerError:
+        raise HTTPException(status_code=502, detail=AI_NO_ANSWER)
+    save_nutrition(recipe_id, nutrition, owner=user)
+    return nutrition

@@ -1,9 +1,10 @@
 """The one place that talks to Google Gemini.
 
-Two features need a language model: parser.py reads captions, recommender.py
-matches recipes to a kitchen. Both send a prompt and want JSON back, so the API
-key, the client and the "this model can't answer, ask the next one" rule live
-here once instead of being copied into each of them.
+Three features need a language model: parser.py reads captions, recommender.py
+matches recipes to a kitchen, nutrition.py estimates what is in a dish. All send
+a prompt and want JSON back, so the API key, the client and the "this model
+can't answer, ask the next one" rule live here once instead of being copied
+into each of them.
 """
 
 import json
@@ -26,6 +27,11 @@ except ImportError:
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
+
+# For everything except importing. Deliberately not the importer's models: each
+# model has its own free-tier quota, so nothing that uses these can eat up what
+# importing recipes needs.
+SPARE_MODELS = ("gemini-3.1-flash-lite", "gemini-3.5-flash-lite")
 
 # How long to wait for one model. Render cuts a request at ~100s, so two models
 # in a row have to fit in that, with time to spare for the rest of the work.

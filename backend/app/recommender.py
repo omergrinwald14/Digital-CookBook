@@ -12,11 +12,7 @@ alone decided what was missing, a fish stew came first for a kitchen with no fis
 
 import re
 
-from app.gemini import NoAnswerError, generate_json
-
-# Deliberately not the importer's models: each model has its own free-tier
-# quota, so looking for dinner can never use up what importing recipes needs.
-MODELS = ("gemini-3.1-flash-lite", "gemini-3.5-flash-lite")
+from app.gemini import SPARE_MODELS, NoAnswerError, generate_json
 
 # Never counted as missing: what practically every home has. In both languages,
 # because the model may quote either one back.
@@ -251,7 +247,7 @@ def _well_formed(entries) -> list[dict]:
 
 def _ask(prompt: str) -> dict:
     """Gemini's answer, or NoAnswerError when it cannot be read."""
-    answer = generate_json(prompt, MODELS)
+    answer = generate_json(prompt, SPARE_MODELS)
     if not isinstance(answer, dict) or not isinstance(answer.get("recipes"), list):
         # An empty list would say "nothing fits", which is a wrong answer
         # dressed up as a real one. Failing lets the user simply try again.

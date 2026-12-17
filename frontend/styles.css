@@ -188,6 +188,15 @@ body.overlay-open { overflow:hidden; }
 .cart-group li.bought { color:#9a8f85; text-decoration:line-through; }
 .cart-group li.bought::before { content:"✓"; color:#1faa59; font-weight:700; }
 
+/* ---- Nutrition (nutrition.js) ---- */
+.ingredients-head { display:flex; align-items:center; justify-content:space-between; gap:.5rem; margin-top:.5rem; }
+.nutrition-open { background:none; border:1px solid #e0d8cf; border-radius:999px; padding:.3rem .7rem; cursor:pointer; font:inherit; font-size:.78rem; font-weight:600; color:var(--accent); }
+.nutrition-open:disabled { opacity:.5; cursor:default; }
+.nutrition { margin:.2rem 0 .6rem; padding:.6rem .7rem; background:#fdf3e7; border:1px solid #e8c9a8; border-radius:10px; font-size:.85rem; cursor:default; }
+.nutrition-grid { display:grid; grid-template-columns:repeat(4, 1fr); text-align:center; font-size:.75rem; color:#7a6f65; }
+.nutrition-grid strong { display:block; font-size:1.1rem; color:var(--fg); }
+.nutrition p { margin:.5rem 0 0; font-size:.78rem; color:#7a6f65; }
+
 /* ---- Cooking mode (cook-mode.js) ---- */
 .cook-start { background:var(--accent); color:#fff; border:none; border-radius:10px; padding:.6rem; margin-top:.6rem; width:100%; cursor:pointer; font:inherit; font-weight:700; }
 #cook-mode { position:fixed; inset:0; z-index:40; background:var(--bg); display:flex; flex-direction:column; }

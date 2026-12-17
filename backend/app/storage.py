@@ -433,6 +433,39 @@ def save_recipe(recipe: dict, *, owner: str) -> dict:
 
 
 @_synchronized
+def get_recipe(recipe_id: int, *, owner: str) -> dict:
+    """One of OWNER's recipes, without its tags.
+
+    Someone else's recipe raises the same LookupError as one that does not
+    exist (-> 404 upstream), so the answer never hints that it is there.
+    """
+    found = (
+        _client().table("recipes")
+        .select("*")
+        .eq("id", recipe_id)
+        .eq("owner", owner)
+        .limit(1)
+        .execute()
+    )
+    if not found.data:
+        raise LookupError(f"recipe {recipe_id} not found")
+    return found.data[0]
+
+
+@_synchronized
+def save_nutrition(recipe_id: int, nutrition: dict, *, owner: str) -> None:
+    """Keep an estimate with its recipe, so the AI is asked only once.
+
+    update_recipe throws it away when the recipe it was made from changes.
+    """
+    (_client().table("recipes")
+     .update({"nutrition": nutrition})
+     .eq("id", recipe_id)
+     .eq("owner", owner)
+     .execute())
+
+
+@_synchronized
 def update_recipe(
     recipe_id: int,
     *,
@@ -463,6 +496,8 @@ def update_recipe(
         updates["ingredients"] = ingredients   # list -> stored as jsonb
     if steps is not None:
         updates["steps"] = steps               # list -> stored as jsonb
+    if ingredients is not None or steps is not None:
+        updates["nutrition"] = None            # estimated from the old text
     if not updates and tags is None:
         raise ValueError("no fields to update")
 
@@ -483,17 +518,7 @@ def update_recipe(
     else:
         # Tags-only PATCH: no row update to prove ownership, so check it
         # explicitly before touching the join table.
-        found = (
-            client.table("recipes")
-            .select("*")
-            .eq("id", recipe_id)
-            .eq("owner", owner)
-            .limit(1)
-            .execute()
-        )
-        if not found.data:
-            raise LookupError(f"recipe {recipe_id} not found")
-        row = found.data[0]
+        row = get_recipe(recipe_id, owner=owner)
 
     if tags is not None:
         # Full replacement: swap ALL of this recipe's join rows for the new

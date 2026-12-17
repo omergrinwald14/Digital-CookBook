@@ -1,4 +1,4 @@
-"""What POST /recommend and POST /import tell the caller.
+"""What the endpoints that ask Gemini tell the caller.
 
 The requests go through FastAPI itself, so routing, validation and status codes
 are real. Only the database, the video service and Gemini are faked.
@@ -6,7 +6,7 @@ are real. Only the database, the video service and Gemini are faked.
 import pytest
 from fastapi.testclient import TestClient
 
-from app import main, parser, recommender
+from app import gemini, main, parser
 
 client = TestClient(main.app)
 
@@ -48,7 +48,7 @@ def test_an_empty_form_or_a_wall_of_text_never_reaches_the_ai(opened, gemini_say
 
 
 def test_recommending_while_the_ai_is_busy_says_try_again(opened, gemini_says):
-    gemini_says(RICE_FITS, dict.fromkeys(recommender.MODELS, 503))
+    gemini_says(RICE_FITS, dict.fromkeys(gemini.SPARE_MODELS, 503))
     reply = client.post("/recommend", json={"have": "אורז"})
     assert (reply.status_code, reply.json()["detail"]) == (502, main.AI_NO_ANSWER)
 
@@ -64,3 +64,70 @@ def test_importing_while_the_ai_is_busy_says_try_again_and_saves_nothing(monkeyp
     reply = client.post("/import", json={"url": "https://example.com/reel"})
     assert (reply.status_code, reply.json()["detail"]) == (502, main.AI_NO_ANSWER)
     assert saved == []
+
+
+# ---- POST /recipes/{id}/nutrition ------------------------------------------
+
+RICE_TABLE = {"servings": 2, "items": {"0": {"grams": 200, "protein": 7, "carbs": 80, "fat": 1}}}
+
+
+@pytest.fixture
+def saved(monkeypatch):
+    """One rice recipe of Dana's, in a pretend database that remembers its nutrition."""
+    row = {**RICE, "steps": None, "nutrition": None}
+
+    def get_recipe(recipe_id, *, owner):
+        if (recipe_id, owner) != (1, "dana@example.com"):
+            raise LookupError
+        return row
+
+    monkeypatch.setattr(main, "get_recipe", get_recipe)
+    monkeypatch.setattr(main, "save_nutrition",
+                        lambda recipe_id, nutrition, *, owner: row.update(nutrition=nutrition))
+    return row
+
+
+def _ask_nutrition(recipe_id=1, user="dana@example.com"):
+    return client.post(f"/recipes/{recipe_id}/nutrition", headers={"X-User": user})
+
+
+def test_nutrition_is_estimated_once_and_then_remembered(saved, gemini_says):
+    fake = gemini_says(RICE_TABLE)
+    first, second = _ask_nutrition(), _ask_nutrition()
+    assert first.status_code == second.status_code == 200
+    assert first.json() == second.json() == saved["nutrition"]
+    assert len(fake.calls) == 1
+
+
+def test_editing_the_recipe_leads_to_a_new_estimate(saved, gemini_says):
+    fake = gemini_says(RICE_TABLE)
+    _ask_nutrition()
+    saved["nutrition"] = None           # what update_recipe does, see test_nutrition.py
+    _ask_nutrition()
+    assert len(fake.calls) == 2
+
+
+@pytest.mark.parametrize("who", [{"user": "someone@else.com"}, {"recipe_id": 2}])
+def test_the_nutrition_of_a_recipe_that_is_not_yours_is_not_found(saved, gemini_says, who):
+    fake = gemini_says(RICE_TABLE)
+    assert _ask_nutrition(**who).status_code == 404
+    assert fake.calls == []
+
+
+@pytest.mark.parametrize("ingredients", [None, []])
+def test_without_ingredients_there_is_nothing_to_estimate(saved, gemini_says, ingredients):
+    saved["ingredients"] = ingredients
+    fake = gemini_says(RICE_TABLE)
+    assert _ask_nutrition().status_code == 400
+    assert fake.calls == []
+
+
+@pytest.mark.parametrize("answer, failures", [
+    (RICE_TABLE, dict.fromkeys(gemini.SPARE_MODELS, 503)),      # nobody answers
+    ({"servings": 2, "items": {}}, {}),                         # an answer with a hole in it
+])
+def test_a_failed_estimate_says_try_again_and_is_not_saved(saved, gemini_says, answer, failures):
+    gemini_says(answer, failures)
+    reply = _ask_nutrition()
+    assert (reply.status_code, reply.json()["detail"]) == (502, main.AI_NO_ANSWER)
+    assert saved["nutrition"] is None
