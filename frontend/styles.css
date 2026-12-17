@@ -177,6 +177,17 @@ body.overlay-open { overflow:hidden; }
 .shopping-copy { background:var(--accent); color:#fff; }
 .shopping-clear { background:none; color:#7a6f65; text-decoration:underline; padding-inline:.3rem; }
 
+.shopping-cart { background:#fff; color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
+.shopping-cart:disabled { background:none; color:#7a6f65; box-shadow:none; cursor:default; }
+
+/* ---- Cart (cart.js) ---- */
+.cart-empty { color:#7a6f65; }
+.cart-group { background:#fff; border:1px solid #e0d8cf; border-radius:12px; margin:.6rem 0; padding:.6rem .7rem; }
+.cart-group h3 { margin:0 0 .25rem; font-size:1rem; }
+.cart-group ul { list-style:none; margin:0; padding:0; }
+.cart-group li.bought { color:#9a8f85; text-decoration:line-through; }
+.cart-group li.bought::before { content:"✓"; color:#1faa59; font-weight:700; }
+
 /* ---- Cooking mode (cook-mode.js) ---- */
 .cook-start { background:var(--accent); color:#fff; border:none; border-radius:10px; padding:.6rem; margin-top:.6rem; width:100%; cursor:pointer; font:inherit; font-weight:700; }
 #cook-mode { position:fixed; inset:0; z-index:40; background:var(--bg); display:flex; flex-direction:column; }
@@ -212,6 +223,8 @@ body.overlay-open { overflow:hidden; }
 #view-tabs { display:flex; gap:.25rem; margin-bottom:1rem; padding:.25rem; background:#f0e9e1; border-radius:999px; }
 #view-tabs button { flex:1; background:none; border:none; border-radius:999px; padding:.5rem; cursor:pointer; font:inherit; font-weight:600; color:var(--fg); }
 #view-tabs button.active { background:#fff; color:var(--accent); box-shadow:0 1px 3px rgba(0,0,0,.12); }
+/* Four tabs on one line, down to the narrowest phones. */
+@media (max-width:480px) { #view-tabs button { padding:.5rem 0; font-size:clamp(.7rem, 3.5vw, .9rem); white-space:nowrap; } }
 #new-meal-form { display:flex; gap:.5rem; margin:.5rem 0 1rem; }
 #new-meal-form input { flex:1; min-width:0; padding:.5rem .6rem; border:1px solid #e0d8cf; border-radius:8px; font:inherit; }
 #new-meal-form button { background:var(--accent); color:#fff; border:none; border-radius:8px; padding:.5rem .9rem; cursor:pointer; font:inherit; }

@@ -22,6 +22,8 @@ Built as a learning project, in small reviewed steps.
 - **Favorites and "Up next"** — flags for the recipes you cook often or plan to cook.
 - **Cook with what you have** — type what is at home, what you feel like making, or both; your
   own recipes that need the least shopping come first, then a few new AI ideas.
+- **Shopping cart** — collect the missing ingredients of any recipes in one list, then tick
+  them off in the shop, send them to WhatsApp or copy them.
 - **Edit anything** — title, ingredients, steps and tags are all editable after import.
 - **Share with family** — send a recipe to another user by email; they get it in a
   "Shared with me" inbox and can accept it into their own book or dismiss it.

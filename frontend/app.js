@@ -1294,6 +1294,7 @@ ${email}`);
     const res = await apiFetch(`/users/${encodeURIComponent(email)}`, { method: "DELETE" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const out = await res.json();
+    localStorage.removeItem(cartKey());      // named after the user, so before USER_KEY goes
     localStorage.removeItem(USER_KEY);
     localStorage.removeItem(LIST_CACHE_KEY);
     alert(`Deleted ${out.recipes} recipe(s) and ${out.tags} tag(s). Goodbye!`);

@@ -397,6 +397,7 @@ function showView(view) {
     document.getElementById(`view-${tab.dataset.view}`).hidden = !open;
   });
   if (view === "meals") loadMeals();
+  if (view === "cart") renderCart();
 }
 document.querySelectorAll("#view-tabs button").forEach((tab) =>
   tab.addEventListener("click", () => showView(tab.dataset.view))

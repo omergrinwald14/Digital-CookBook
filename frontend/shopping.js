@@ -1,4 +1,5 @@
-// Shopping list — mark the ingredients you are MISSING, then send them.
+// Shopping list — mark the ingredients you are MISSING, then send them or
+// collect them in the cart (cart.js).
 //
 // The marks live in localStorage, not the database: "what is missing from my
 // kitchen today" is throwaway state for the device in your hand, and keeping
@@ -37,14 +38,6 @@ function toggleMissing(recipe, text) {
   const set = new Set(all[recipe.id] || []);
   if (set.has(text)) set.delete(text); else set.add(text);
   if (set.size) all[recipe.id] = [...set]; else delete all[recipe.id];
-  writeAllMissing(all);
-}
-
-// Mark several ingredients at once. Adds to the marks already there, so
-// nothing you tapped by hand gets lost.
-function addMissing(recipe, texts) {
-  const all = readAllMissing();
-  all[recipe.id] = [...new Set([...(all[recipe.id] || []), ...texts])];
   writeAllMissing(all);
 }
 
@@ -89,6 +82,32 @@ function buildShoppingText(groups) {
     .join("\n\n");
 }
 
+function makeBarButton(label, cls, onClick) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = cls;
+  b.textContent = label;
+  b.addEventListener("click", () => onClick(b));
+  return b;
+}
+
+// The WhatsApp and Copy buttons, shared by the bar below and the cart.
+// `getGroups` is called on every tap, so they always send the current list.
+function renderShareButtons(getGroups) {
+  // wa.me with no phone number opens WhatsApp's own "send to…" chooser with
+  // the text pre-filled — on a phone it jumps straight into the app.
+  const whatsapp = makeBarButton("WhatsApp", "shopping-wa", () => {
+    const url = `https://wa.me/?text=${encodeURIComponent(buildShoppingText(getGroups()))}`;
+    window.open(url, "_blank", "noopener");
+  });
+  const copy = makeBarButton("Copy", "shopping-copy", async (b) => {
+    const ok = await copyText(buildShoppingText(getGroups()));
+    b.textContent = ok ? "Copied ✓" : "Copy failed";
+    setTimeout(() => { b.textContent = "Copy"; }, 1500);
+  });
+  return [whatsapp, copy];
+}
+
 // The action bar under an ingredient list (one recipe) or a meal (several).
 // `getRecipes` is a function, not a list, so a meal's bar always reads the
 // meal's CURRENT recipes. Hidden while nothing is marked.
@@ -101,30 +120,10 @@ function renderShoppingBar(getRecipes) {
   count.className = "shopping-count";
 
   const groups = () => getRecipes()
-    .map((r) => ({ title: r.title || "Untitled", items: missingItems(r) }))
+    .map((r) => ({ recipe: r, title: r.title || "Untitled", items: missingItems(r) }))
     .filter((g) => g.items.length);
 
-  const button = (label, cls, onClick) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = cls;
-    b.textContent = label;
-    b.addEventListener("click", () => onClick(b));
-    return b;
-  };
-
-  // wa.me with no phone number opens WhatsApp's own "send to…" chooser with
-  // the text pre-filled — on a phone it jumps straight into the app.
-  const whatsapp = button("WhatsApp", "shopping-wa", () => {
-    const url = `https://wa.me/?text=${encodeURIComponent(buildShoppingText(groups()))}`;
-    window.open(url, "_blank", "noopener");
-  });
-  const copy = button("Copy", "shopping-copy", async (b) => {
-    const ok = await copyText(buildShoppingText(groups()));
-    b.textContent = ok ? "Copied ✓" : "Copy failed";
-    setTimeout(() => { b.textContent = "Copy"; }, 1500);
-  });
-  const clear = button("Clear", "shopping-clear", () => clearMissing(getRecipes()));
+  const clear = makeBarButton("Clear", "shopping-clear", () => clearMissing(getRecipes()));
 
   const paint = () => {
     const n = groups().reduce((sum, g) => sum + g.items.length, 0);
@@ -132,7 +131,8 @@ function renderShoppingBar(getRecipes) {
     count.textContent = `🛒 ${n} to buy`;
   };
 
-  bar.append(count, whatsapp, copy, clear);
+  bar.append(count, renderCartButton("shopping-cart", groups),
+    ...renderShareButtons(groups), clear);
   paint();
   subscribe(bar, MISSING_EVENT, paint);
   return bar;
