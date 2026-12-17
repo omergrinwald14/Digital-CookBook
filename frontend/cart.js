@@ -47,6 +47,27 @@ function addToCart(recipe, texts) {
   writeCart(cart);
 }
 
+// The marks on a recipe and its items in the cart are linked: whatever leaves
+// one leaves the other, so the two lists never disagree. Every removal, on
+// either side, goes through here. DROPS: [{ id: recipe id, texts: [text] }].
+// Ticking an item as bought is not a removal: it is still on the list.
+function dropEverywhere(drops) {
+  const marks = readAllMissing();
+  let cart = readCart();
+  for (const { id, texts } of drops) {
+    const gone = new Set(texts);
+    const left = (marks[id] || []).filter((t) => !gone.has(t));
+    if (left.length) marks[id] = left; else delete marks[id];
+    cart = cart.map((g) => (g.id === id ? { ...g, items: g.items.filter((i) => !gone.has(i.text)) } : g));
+  }
+  writeAllMissing(marks);
+  writeCart(cart);
+}
+
+// The cart's own groups, in the shape dropEverywhere takes.
+const cartDrops = (cart, which) =>
+  cart.map((g) => ({ id: g.id, texts: g.items.filter(which).map((i) => i.text) }));
+
 // What is still to buy, in the shape the share buttons and the count expect.
 function cartToBuy() {
   return readCart()
@@ -104,15 +125,16 @@ function renderCartBar(cart) {
 
   if (cart.some((g) => g.items.some((i) => i.bought))) {
     bar.appendChild(makeBarButton("Remove bought", "shopping-clear", () =>
-      writeCart(readCart().map((g) => ({ ...g, items: g.items.filter((i) => !i.bought) })))));
+      dropEverywhere(cartDrops(readCart(), (i) => i.bought))));
   }
   bar.appendChild(makeBarButton("Clear all", "shopping-clear", () => {
-    if (confirm("Empty the whole cart?")) writeCart([]);
+    if (confirm("Empty the whole cart?")) dropEverywhere(cartDrops(readCart(), () => true));
   }));
   return bar;
 }
 
 // One recipe's items. Tap a row when it's in your bag; tap again to undo.
+// × takes the item off the list, and its mark off the recipe.
 function renderCartGroup(group) {
   const section = document.createElement("section");
   section.className = "cart-group";
@@ -124,7 +146,18 @@ function renderCartGroup(group) {
   for (const { text, bought } of group.items) {
     const li = document.createElement("li");
     li.dir = "auto";                   // Hebrew -> RTL, English -> LTR (per item)
-    li.textContent = text;
+    const label = document.createElement("span");
+    label.textContent = text;
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "cart-remove";
+    remove.textContent = "×";
+    remove.setAttribute("aria-label", `Remove ${text}`);
+    remove.addEventListener("click", (e) => {
+      e.stopPropagation();             // the row's own tap means "bought"
+      dropEverywhere([{ id: group.id, texts: [text] }]);
+    });
+    li.append(label, remove);
     li.setAttribute("role", "checkbox");
     li.setAttribute("aria-checked", bought);
     li.classList.toggle("bought", bought);

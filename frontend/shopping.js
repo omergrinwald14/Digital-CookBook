@@ -33,18 +33,18 @@ function missingItems(recipe) {
   return (recipe.ingredients || []).map(formatIngredient).filter((t) => marked.has(t));
 }
 
+// Taking a mark off goes through dropEverywhere (cart.js): it leaves the cart too.
 function toggleMissing(recipe, text) {
   const all = readAllMissing();
-  const set = new Set(all[recipe.id] || []);
-  if (set.has(text)) set.delete(text); else set.add(text);
-  if (set.size) all[recipe.id] = [...set]; else delete all[recipe.id];
+  const marked = all[recipe.id] || [];
+  if (marked.includes(text)) return dropEverywhere([{ id: recipe.id, texts: [text] }]);
+  all[recipe.id] = [...marked, text];
   writeAllMissing(all);
 }
 
 function clearMissing(recipes) {
   const all = readAllMissing();
-  for (const r of recipes) delete all[r.id];
-  writeAllMissing(all);
+  dropEverywhere(recipes.map((r) => ({ id: r.id, texts: all[r.id] || [] })));
 }
 
 // The tappable ingredient list. Each row toggles "missing" on tap.
