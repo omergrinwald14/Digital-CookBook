@@ -977,13 +977,7 @@ async function importRecipe(event) {
   status.hidden = false;
   status.textContent = "Importing… this can take 10–30s.";
   try {
-    const res = await apiFetch("/import", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url }),
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const recipe = await res.json();
+    const recipe = await apiJson("/import", "POST", { url });
     input.value = "";
     status.textContent = `Added: ${recipe.title || "Untitled"}`;
     setAddPanel(false);                          // done — back to the recipes

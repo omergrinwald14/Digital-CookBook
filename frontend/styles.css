@@ -75,7 +75,8 @@ main { padding:1rem; max-width:600px; margin:0 auto; }
 #import-form { display:flex; gap:.5rem; margin:.5rem 0; }
 #import-form input { flex:1; padding:.4rem .6rem; border:1px solid #e0d8cf; border-radius:8px; }
 #import-form button { background:var(--accent); color:#fff; border:none; border-radius:8px; padding:.4rem .9rem; cursor:pointer; }
-#import-status { font-size:.9rem; margin:.25rem 0 0; }
+/* word-break: the server's reason can quote a link longer than the screen. */
+#import-status { font-size:.9rem; margin:.25rem 0 0; word-break:break-word; }
 #manual-toggle { background:none; border:none; color:var(--accent); cursor:pointer; padding:0; font-size:.9rem; text-decoration:underline; }
 /* .edit-form's display:flex outranks the hidden attribute's display:none. */
 #manual-form[hidden] { display:none; }
